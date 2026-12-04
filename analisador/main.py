@@ -22,6 +22,16 @@ from lexico import AnalisadorLexico
 from sintatico import AnalisadorSintatico
 
 
+def mostrar_trecho_erro(codigo, linha, coluna):
+    """Imprime a linha onde o erro ocorreu, apontando para a coluna."""
+    linhas = codigo.splitlines()
+    if 1 <= linha <= len(linhas):
+        texto_linha = linhas[linha - 1]
+        espacos = "".join("\t" if c == "\t" else " " for c in texto_linha[:coluna - 1])
+        print(f"{linha:>4} | {texto_linha}")
+        print(f"{'':>4} | {espacos}^")
+
+
 def main(argumentos):
     arquivos = [a for a in argumentos if not a.startswith("--")]
     if len(arquivos) != 1:
@@ -54,6 +64,7 @@ def main(argumentos):
         sintatico.analisar()
     except ErroCompilacao as erro:
         print(f"{caminho}: {erro}")
+        mostrar_trecho_erro(codigo, erro.linha, erro.coluna)
         return 1
 
     print(f"{caminho}: programa aceito (léxica e sintaticamente correto)")
