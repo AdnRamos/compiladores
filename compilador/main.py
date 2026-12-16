@@ -9,7 +9,7 @@ Uso (dentro da pasta analisador):
     python main.py <arquivo> --arvore      mostra também a árvore de derivação
 
 Exemplo:
-    python main.py ../gramatica/exemplos/valido.txt --tokens
+    python main.py ../exemplos/validos/valido.txt --tokens
 
 Saída: "programa aceito" ou a mensagem de erro com linha e coluna.
 Código de saída: 0 se o programa foi aceito, 1 se houve erro (útil em scripts).

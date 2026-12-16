@@ -514,19 +514,19 @@ Cada decisão também está explicada nos comentários do próprio código.
 
 ### 1. Como executar
 
-Dentro da pasta `analisador`:
+Dentro da pasta `compilador`:
 
 ```bash
-python main.py ../gramatica/exemplos/valido.txt              # analisa o programa
-python main.py ../gramatica/exemplos/valido.txt --tokens     # + lista de tokens
-python main.py ../gramatica/exemplos/valido.txt --arvore     # + árvore de derivação
-python testes.py                                             # roda todos os testes
+python main.py ../exemplos/validos/valido.txt              # analisa o programa
+python main.py ../exemplos/validos/valido.txt --tokens     # + lista de tokens
+python main.py ../exemplos/validos/valido.txt --arvore     # + árvore de derivação
+python ../tests/testes.py                                     # roda todos os testes
 ```
 
 Saída para um programa correto:
 
 ```
-../gramatica/exemplos/valido.txt: programa aceito (léxica e sintaticamente correto)
+../exemplos/validos/valido.txt: programa aceito (léxica e sintaticamente correto)
 ```
 
 Saída para um programa com erro (o analisador para no primeiro erro):
@@ -547,7 +547,7 @@ programa.txt: Erro sintático (linha 5, coluna 17): esperado 'begin', encontrado
 | `lexico.py` | **Analisador léxico**: transforma o texto em tokens |
 | `sintatico.py` | **Analisador sintático** descendente recursivo preditivo |
 | `main.py` | Programa principal (lê o arquivo e chama os analisadores) |
-| `testes.py` | Testes: um programa aceito para cada requisito, erros léxicos, erros sintáticos e os exemplos de `../gramatica/exemplos` |
+| `../tests/testes.py` | Testes: um programa aceito para cada requisito, erros léxicos, erros sintáticos e os exemplos de `../exemplos` |
 
 ---
 
@@ -837,7 +837,7 @@ precisam de informações que uma gramática livre de contexto não guarda (livr
 ### 8. Como verificamos
 
 - **`testes.py`:** um programa aceito para cada um dos 11 requisitos, além de casos de
-  erro léxico, casos de erro sintático e os exemplos de `../gramatica/exemplos` (o
+  erro léxico, casos de erro sintático e os exemplos de `../exemplos` (o
   válido deve ser aceito e os inválidos rejeitados).
 - **Comparação com um analisador gerado da gramática:** geramos automaticamente, a
   partir de `gramatica.bnf`, um analisador de tabela LL(1) (Algoritmos 4.3 e 4.4 do
