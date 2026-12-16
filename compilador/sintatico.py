@@ -38,7 +38,7 @@ Preditivos" e Seção 2.4)
      for PRIMEIRO") faz o erro ser detectado no ponto mais cedo possível,
      com a lista exata do que era esperado. Os conjuntos usados estão
      definidos logo abaixo e são os mesmos da tabela da seção 5.4 de
-     gramatica/README.md.
+     README.md.
 
 5. ERROS: o analisador para no primeiro erro (ver erros.py), mostrando linha,
    coluna, o token encontrado e os tokens que eram esperados ali.

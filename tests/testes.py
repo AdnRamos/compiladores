@@ -3,20 +3,22 @@ testes.py
 =========
 Testes automáticos dos analisadores léxico e sintático.
 
-Uso (dentro da pasta analisador):
+Uso (dentro da pasta tests):
     python testes.py
 
 Cada caso é um pequeno programa e o resultado esperado:
     None              -> o programa deve ser ACEITO
     ("lexico", L)     -> deve dar ERRO LÉXICO na linha L
     ("sintatico", L)  -> deve dar ERRO SINTÁTICO na linha L
-Além disso, todos os arquivos de ../gramatica/exemplos são testados
+Além disso, todos os arquivos de ../exemplos são testados
 (valido.txt deve ser aceito; os de invalidos/ devem ser rejeitados).
 """
 
 import glob
 import os
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "compilador"))
 
 from erros import ErroLexico, ErroSintatico
 from lexico import AnalisadorLexico
@@ -121,8 +123,8 @@ def main():
     print(f"[{'OK' if ok else 'FALHOU'}] léxico: maior lexema e palavras reservadas")
 
     # Exemplos da pasta gramatica
-    pasta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gramatica", "exemplos")
-    arquivos = [(os.path.join(pasta, "valido.txt"), True)]
+    pasta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "exemplos")
+    arquivos = [(os.path.join(pasta, "validos", "valido.txt"), True)]
     arquivos += [(a, False) for a in sorted(glob.glob(os.path.join(pasta, "invalidos", "*.txt")))]
     for caminho, deve_aceitar in arquivos:
         if not os.path.exists(caminho):
