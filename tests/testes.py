@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from erros import ErroLexico, ErroSintatico
 from lexico import AnalisadorLexico
 from sintatico import AnalisadorSintatico
-from tokens import TipoToken as T
+from tokens import PALAVRAS_RESERVADAS, TipoToken as T
 
 
 def analisar(codigo):
@@ -111,6 +111,24 @@ def testar_tokens():
     return tipos == esperado
 
 
+def testar_tabela_simbolos():
+    """Confere a tabela de símbolos: reservadas já cadastradas, um registro por
+    lexema, contagem de ocorrências, primeira posição e ligação com o token."""
+    lexico = AnalisadorLexico("x := x + y;\nBegin := x;\nwhile")
+    tokens = lexico.tokenizar()
+    t = lexico.tabela
+    x, y, maiusc, w = t.buscar("x"), t.buscar("y"), t.buscar("Begin"), t.buscar("while")
+    return (len(t) == len(PALAVRAS_RESERVADAS) + 3            # x, y e Begin são novos
+            and x.ocorrencias == 3 and x.linhas == [1, 2]
+            and (x.primeira_linha, x.primeira_coluna) == (1, 1)
+            and not x.reservada and y.ocorrencias == 1
+            and maiusc is not None and not maiusc.reservada   # Begin != begin
+            and w.reservada and w.tipo == T.WHILE and w.ocorrencias == 1
+            and t.buscar("begin").ocorrencias == 0            # cadastrada, mas não usada
+            and tokens[0].entrada is x and tokens[2].entrada is x
+            and t.buscar("1") is None)                        # número não entra
+
+
 def main():
     falhas = 0
 
@@ -124,6 +142,10 @@ def main():
     ok = testar_tokens()
     falhas += not ok
     print(f"[{'OK' if ok else 'FALHOU'}] léxico: maior lexema e palavras reservadas")
+
+    ok = testar_tabela_simbolos()
+    falhas += not ok
+    print(f"[{'OK' if ok else 'FALHOU'}] tabela de símbolos: reservadas, identificadores e ocorrências")
 
     # Exemplos da pasta gramatica
     pasta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "exemplos")

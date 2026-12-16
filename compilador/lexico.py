@@ -30,8 +30,11 @@ Decisões principais (detalhadas nos comentários de cada método)
 ---------------------------------------------------------------
 1. MAIOR LEXEMA POSSÍVEL: em ":=" o léxico gera UM token ATRIBUICAO, e não
    ":" seguido de "="; o mesmo vale para "==", "!=", ">=", "<=".
-2. PALAVRAS RESERVADAS: lidas como identificadores e depois consultadas numa
-   tabela (tokens.PALAVRAS_RESERVADAS).
+2. TABELA DE SÍMBOLOS: palavras reservadas e identificadores são lidos pelo
+   mesmo código e depois procurados na tabela de símbolos (tokens.TabelaSimbolos),
+   que já nasce com as palavras reservadas. Se o lexema é de uma palavra
+   reservada, o token tem o tipo dela; senão, é um ID, que a tabela insere na
+   primeira vez em que aparece. A tabela fica em self.tabela.
 3. DIFERENCIAÇÃO DE MAIÚSCULAS/MINÚSCULAS: a linguagem é case-sensitive.
    "begin" é palavra reservada; "Begin" ou "BEGIN" são identificadores.
 4. ERROS LÉXICOS: o léxico para e informa linha/coluna quando encontra:
@@ -42,7 +45,7 @@ Decisões principais (detalhadas nos comentários de cada método)
 """
 
 from erros import ErroLexico
-from tokens import (PALAVRAS_RESERVADAS, SIMBOLOS_DUPLOS, SIMBOLOS_SIMPLES,
+from tokens import (SIMBOLOS_DUPLOS, SIMBOLOS_SIMPLES, TabelaSimbolos,
                     Token, TipoToken)
 
 
@@ -58,8 +61,9 @@ def eh_digito(c):
 
 
 class AnalisadorLexico:
-    def __init__(self, codigo):
+    def __init__(self, codigo, tabela=None):
         self.codigo = codigo   # texto completo do programa
+        self.tabela = TabelaSimbolos() if tabela is None else tabela
         self.pos = 0           # índice do próximo caractere a ser lido
         self.linha = 1         # linha do próximo caractere
         self.coluna = 1        # coluna do próximo caractere
@@ -146,14 +150,15 @@ class AnalisadorLexico:
 
         Lê o MAIOR lexema possível: "whilex" é o identificador "whilex", e não
         a palavra "while" seguida de "x". Só depois consulta a tabela de
-        palavras reservadas.
+        símbolos: ela diz se o lexema é palavra reservada (e qual) ou
+        identificador, e registra mais uma ocorrência dele.
         """
         inicio = self.pos
         while eh_letra(self._atual()) or eh_digito(self._atual()) or self._atual() == "_":
             self._avancar()
         lexema = self.codigo[inicio:self.pos]
-        tipo = PALAVRAS_RESERVADAS.get(lexema, TipoToken.ID)
-        return Token(tipo, lexema, linha, coluna)
+        entrada = self.tabela.registrar(lexema, linha, coluna)
+        return Token(entrada.tipo, lexema, linha, coluna, entrada)
 
     def _numero(self, linha, coluna):
         """NUM = dígito dígito*

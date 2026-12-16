@@ -7,6 +7,7 @@ Uso (dentro da pasta analisador):
     python main.py <arquivo>               analisa o programa
     python main.py <arquivo> --tokens      mostra também a lista de tokens
     python main.py <arquivo> --arvore      mostra também a árvore de derivação
+    python main.py <arquivo> --simbolos    mostra também a tabela de símbolos
 
 Exemplo:
     python main.py ../exemplos/validos/valido.txt --tokens
@@ -68,6 +69,12 @@ def main(argumentos):
         return 1
 
     print(f"{caminho}: programa aceito (léxica e sintaticamente correto)")
+
+    # 3) Tabela de símbolos (opcional): a que o léxico preencheu durante a
+    #    análise sintática.
+    if "--simbolos" in argumentos:
+        print()
+        print(sintatico.lexico.tabela.formatar())
     return 0
 
 

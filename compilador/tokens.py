@@ -12,7 +12,7 @@ produções. Os únicos tokens que carregam um valor variável são ID e NUM
 (livro, Seção 3.1: o token é a classe; o lexema é o texto lido).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -124,6 +124,112 @@ SIMBOLOS_SIMPLES = {
 }
 
 
+# ============================================================================
+# TABELA DE SÍMBOLOS
+# ============================================================================
+# Livro, Seções 2.7 e 3.1. É a estrutura onde o compilador guarda tudo o que
+# sabe sobre cada NOME do programa. Nesta etapa (análise léxica) ela guarda:
+#   - as palavras reservadas, que já entram na tabela quando ela é criada;
+#   - os identificadores, que entram na tabela na PRIMEIRA vez em que o léxico
+#     os encontra; nas vezes seguintes o léxico apenas acha a entrada.
+# Os números (NUM) e os símbolos (:=, +, ...) NÃO entram: não são nomes.
+#
+# Decisão: uma entrada por lexema (distingue maiúsculas de minúsculas, como a
+# linguagem). A tabela é plana, sem escopos: tipo, categoria (variável,
+# função...) e escopo serão preenchidos pela análise semântica, que é a etapa
+# que descobre o que cada nome significa (ver README, seção 7).
+
+@dataclass
+class EntradaSimbolo:
+    """Uma linha da tabela de símbolos.
+
+    indice          : ordem de inserção na tabela (0, 1, 2, ...)
+    lexema          : o texto do nome ("soma", "while")
+    tipo            : TipoToken.ID para identificadores; para palavras
+                      reservadas, o tipo da própria palavra (ex.: TipoToken.WHILE)
+    ocorrencias     : quantas vezes o lexema aparece no programa
+    primeira_linha, primeira_coluna : onde ele apareceu pela primeira vez
+    linhas          : linhas em que aparece (sem repetir, em ordem)
+    """
+
+    indice: int
+    lexema: str
+    tipo: TipoToken
+    ocorrencias: int = 0
+    primeira_linha: int = 0
+    primeira_coluna: int = 0
+    linhas: list = field(default_factory=list)
+
+    @property
+    def reservada(self):
+        return self.tipo != TipoToken.ID
+
+
+class TabelaSimbolos:
+    """Tabela de símbolos: lexema -> EntradaSimbolo.
+
+    Usa um dicionário do Python (tabela de dispersão): buscar e inserir levam
+    tempo praticamente constante, e a ordem de inserção é preservada.
+    """
+
+    def __init__(self):
+        self._entradas = {}
+        # As palavras reservadas entram na criação da tabela (livro, Seção 2.7).
+        # Assim o léxico tem UMA só consulta para decidir se o lexema lido é
+        # palavra reservada ou identificador.
+        for lexema, tipo in PALAVRAS_RESERVADAS.items():
+            self._criar(lexema, tipo)
+
+    def _criar(self, lexema, tipo):
+        entrada = EntradaSimbolo(len(self._entradas), lexema, tipo)
+        self._entradas[lexema] = entrada
+        return entrada
+
+    def buscar(self, lexema):
+        """Devolve a entrada do lexema, ou None se ele nunca apareceu."""
+        return self._entradas.get(lexema)
+
+    def registrar(self, lexema, linha, coluna):
+        """Chamado pelo léxico a cada nome lido. Se o lexema ainda não está na
+        tabela, ele é um identificador novo e é inserido. Em qualquer caso,
+        atualiza a contagem e a posição, e devolve a entrada."""
+        entrada = self._entradas.get(lexema)
+        if entrada is None:
+            entrada = self._criar(lexema, TipoToken.ID)
+        if entrada.ocorrencias == 0:
+            entrada.primeira_linha, entrada.primeira_coluna = linha, coluna
+        entrada.ocorrencias += 1
+        if not entrada.linhas or entrada.linhas[-1] != linha:
+            entrada.linhas.append(linha)
+        return entrada
+
+    def __len__(self):
+        return len(self._entradas)
+
+    def __iter__(self):
+        return iter(self._entradas.values())
+
+    def utilizadas(self):
+        """Entradas que realmente apareceram no programa."""
+        return [e for e in self if e.ocorrencias > 0]
+
+    def formatar(self):
+        """Texto da tabela para exibir (--simbolos). Mostra só o que apareceu
+        no programa; as palavras reservadas não usadas ficam de fora."""
+        usadas = self.utilizadas()
+        n_ids = sum(not e.reservada for e in usadas)
+        n_res = len(usadas) - n_ids
+        linhas = [f"TABELA DE SÍMBOLOS ({len(self)} entradas; no programa: "
+                  f"{n_ids} identificadores e {n_res} palavras reservadas)",
+                  f"{'#':>4}  {'lexema':<16}{'categoria':<15}{'ocorr.':>6}  {'1ª vez':<8}linhas"]
+        for e in usadas:
+            onde = ", ".join(map(str, e.linhas[:10])) + (", ..." if len(e.linhas) > 10 else "")
+            linhas.append(f"{e.indice:>4}  {e.lexema:<16}"
+                          f"{'reservada' if e.reservada else 'identificador':<15}"
+                          f"{e.ocorrencias:>6}  {f'{e.primeira_linha}:{e.primeira_coluna}':<8}{onde}")
+        return "\n".join(linhas)
+
+
 @dataclass
 class Token:
     """Um token reconhecido no código-fonte.
@@ -132,6 +238,8 @@ class Token:
     lexema  : texto exato lido do código (ex.: "soma", "42", ":=")
     linha   : linha onde o token começa (a partir de 1)
     coluna  : coluna onde o token começa (a partir de 1)
+    entrada : entrada da tabela de símbolos (só para ID e palavras reservadas;
+              None nos demais tokens)
 
     Linha e coluna existem só para as mensagens de erro apontarem o local
     exato do problema.
@@ -141,6 +249,7 @@ class Token:
     lexema: str
     linha: int
     coluna: int
+    entrada: EntradaSimbolo = None
 
     def __str__(self):
         return f"{self.linha:>4}:{self.coluna:<4} {self.tipo.name:<14} {self.lexema}"
