@@ -15,6 +15,13 @@ begin
   print(valor);            { (9) impressão de variável }
 end;
 
+{ (2) procedimento com doi parâmetros }
+procedure mostrar(a: integer, ok: boolean);
+begin
+  print(a);
+  print(ok);
+end;
+
 { (2) função COM parâmetro }
 function dobro(n: integer): integer;
 begin
