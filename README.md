@@ -520,6 +520,7 @@ Dentro da pasta `compilador`:
 python main.py ../exemplos/validos/valido.txt              # analisa o programa
 python main.py ../exemplos/validos/valido.txt --tokens     # + lista de tokens
 python main.py ../exemplos/validos/valido.txt --arvore     # + árvore de derivação
+python main.py ../exemplos/validos/valido.txt --simbolos   # + tabela de símbolos
 python ../tests/testes.py                                     # roda todos os testes
 ```
 
@@ -591,7 +592,8 @@ um (`TipoToken`):
 produções.
 
 Cada token guarda `tipo`, `lexema` (o texto lido), `linha` e `coluna`. A linha e a
-coluna servem para as mensagens de erro.
+coluna servem para as mensagens de erro. Os tokens `ID` e os de palavra reservada
+guardam também a `entrada` correspondente na tabela de símbolos (Passo 7).
 
 #### Passo 2 — Definir a forma de cada token
 
@@ -630,10 +632,11 @@ e comentários ─┤
     caracteres são testados antes dos de 1.
   - `whilex` é o identificador `whilex`, e não `while` seguido de `x`. Por isso o léxico
     lê o identificador inteiro antes de olhar a tabela.
-- **Palavras reservadas por tabela** (livro, Seção 3.4). Palavras reservadas e
-  identificadores são lidos pelo mesmo código. No fim, o lexema é procurado em
-  `PALAVRAS_RESERVADAS`: se estiver lá, é palavra reservada; senão, é `ID`. Isso evita
-  um autômato separado para cada palavra-chave.
+- **Palavras reservadas pela tabela de símbolos** (livro, Seções 2.7 e 3.4). Palavras
+  reservadas e identificadores são lidos pelo mesmo código. No fim, o lexema é
+  procurado na tabela de símbolos, que já nasce com as palavras reservadas: se a
+  entrada for de uma palavra reservada, o token tem o tipo dela; senão, é `ID`. Isso
+  evita um autômato separado para cada palavra-chave.
 - **Maiúsculas e minúsculas são diferentes.** `begin` é palavra reservada; `Begin` é
   identificador.
 - **Comentários não são aninhados.** O primeiro `}` fecha o comentário, como no Pascal.
@@ -665,6 +668,37 @@ O léxico tem dois métodos públicos:
   percorrido uma única vez, sob demanda.
 - `tokenizar()` devolve a lista inteira de tokens. Só é usado para exibir os tokens
   (`--tokens`).
+
+#### Passo 7 — Tabela de símbolos (`tokens.py`)
+
+A tabela de símbolos guarda o que o compilador sabe sobre cada **nome** do programa
+(livro, Seções 2.7 e 3.1). É a classe `TabelaSimbolos`, que o léxico cria e preenche
+(`lexico.tabela`).
+
+| Decisão | Motivo |
+|---|---|
+| As 19 palavras reservadas entram na tabela quando ela é criada | O léxico faz uma única consulta para saber se um lexema é palavra reservada ou identificador |
+| Um identificador entra na **primeira** vez em que aparece; nas outras, só se atualiza a entrada | Cada nome tem uma única linha na tabela, mesmo aparecendo várias vezes |
+| `NUM` e símbolos (`:=`, `+`...) não entram | Não são nomes |
+| Dicionário do Python (tabela de dispersão) | Buscar e inserir em tempo praticamente constante; mantém a ordem de inserção |
+| Maiúsculas e minúsculas são lexemas diferentes | A linguagem diferencia: `Begin` é um identificador, `begin` é palavra reservada |
+
+Cada entrada (`EntradaSimbolo`) tem: `indice` (ordem de inserção), `lexema`, `tipo`
+(`ID` ou o tipo da palavra reservada), `ocorrencias`, posição da primeira vez
+(`primeira_linha`, `primeira_coluna`) e as `linhas` onde aparece. O token devolvido
+pelo léxico aponta para a sua entrada (`token.entrada`).
+
+Para ver a tabela de um programa aceito: `python main.py <arquivo> --simbolos`.
+
+```
+   #  lexema          categoria      ocorr.  1ª vez  linhas
+   6  begin           reservada          12  8:1     8, 14, 20, ...
+  20  x               identificador      11  3:5     3, 46, 47, ...
+```
+
+**O que a tabela ainda não tem:** tipo do dado (`integer`/`boolean`), categoria
+(variável, procedimento, função) e escopo. Essas informações só se descobrem lendo as
+declarações, então são preenchidas pela análise semântica (seção 7).
 
 ---
 
@@ -825,7 +859,8 @@ A gramática e o sintático verificam só a **forma** do programa. Estas verific
 precisam de informações que uma gramática livre de contexto não guarda (livro, Exemplo
 4.12) e ficam para a próxima etapa:
 
-- variável ou sub-rotina declarada antes do uso;
+- variável ou sub-rotina declarada antes do uso (a tabela de símbolos já tem os nomes;
+  falta guardar tipo, categoria e escopo e consultá-los);
 - tipos compatíveis (ex.: somar `boolean` com `integer`);
 - número de argumentos igual ao de parâmetros;
 - `return` só dentro de função;
@@ -837,7 +872,8 @@ precisam de informações que uma gramática livre de contexto não guarda (livr
 ### 8. Como verificamos
 
 - **`testes.py`:** um programa aceito para cada um dos 11 requisitos, além de casos de
-  erro léxico, casos de erro sintático e os exemplos de `../exemplos` (o
+  erro léxico, casos de erro sintático, um teste da tabela de símbolos (palavras
+  reservadas, ocorrências e primeira posição) e os exemplos de `../exemplos` (o
   válido deve ser aceito e os inválidos rejeitados).
 - **Comparação com um analisador gerado da gramática:** geramos automaticamente, a
   partir de `gramatica.bnf`, um analisador de tabela LL(1) (Algoritmos 4.3 e 4.4 do
